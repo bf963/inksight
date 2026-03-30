@@ -107,33 +107,66 @@ bool connectWiFi() {
 // ── Battery voltage ─────────────────────────────────────────
 
 float readBatteryVoltage() {
-    const int SAMPLES = 16;
-    const int DISCARD = 2;  // Discard highest and lowest outliers
+    const int SAMPLES = 20;
+    const int DISCARD = 2;
     int readings[SAMPLES];
 
+    // 多采样
     for (int i = 0; i < SAMPLES; i++) {
         readings[i] = analogRead(PIN_BAT_ADC);
-        delayMicroseconds(100);
+        delayMicroseconds(150);
     }
 
-    // Sort for outlier removal
-    for (int i = 0; i < SAMPLES - 1; i++)
-        for (int j = i + 1; j < SAMPLES; j++)
-            if (readings[i] > readings[j]) {
-                int tmp = readings[i];
-                readings[i] = readings[j];
-                readings[j] = tmp;
-            }
+    // 排序并去掉最高和最低值
+    std::sort(readings, readings + SAMPLES);
 
-    // Average middle readings (discard DISCARD highest and lowest)
     long sum = 0;
-    for (int i = DISCARD; i < SAMPLES - DISCARD; i++)
+    for (int i = DISCARD; i < SAMPLES - DISCARD; i++) {
         sum += readings[i];
+    }
 
     float avgRaw = (float)sum / (SAMPLES - 2 * DISCARD);
-    return avgRaw * (3.3f / 4095.0f) * 2.0f;
-}
 
+    // ADC引脚电压（11dB衰减下推荐参考值）
+    float voltageAtPin = avgRaw * (2.55f / 4095.0f);
+
+    // 恢复真实电池电压（R1=10k, R2=10k 分压比=2）
+    float realBatteryVoltage = voltageAtPin * 2.0f;
+
+    const float measuredLow_  = 2.61f;
+    const float measuredHigh_ = 3.67f;
+    const float realLow      = 3.0f;
+    const float realHigh     = 4.2f;
+
+    realBatteryVoltage = realLow + (realBatteryVoltage - measuredLow_) *
+                    (realHigh - realLow) / (measuredHigh_ - measuredLow_);
+
+    Serial.println("真实电压：" + String(realBatteryVoltage));
+    // ====================== 按你的要求修改的映射 ======================
+    // 真实读出 2.94V → 返回 0
+    // 真实读出 4.12V → 返回 3.3
+    const float measuredLow  = 2.94f;
+    const float measuredHigh = 4.12f;
+    const float targetLow    = 0.0f;
+    const float targetHigh   = 3.3f;
+
+    if (realBatteryVoltage <= measuredLow) {
+        return targetLow;
+    }
+    if (realBatteryVoltage >= measuredHigh) {
+        return targetHigh;
+    }
+
+    // 线性映射公式
+    float mappedVoltage = targetLow + (realBatteryVoltage - measuredLow) *
+                        (targetHigh - targetLow) / (measuredHigh - measuredLow);
+
+    // 限制范围
+    if (mappedVoltage > targetHigh) mappedVoltage = targetHigh;
+    if (mappedVoltage < targetLow)  mappedVoltage = targetLow;
+    Serial.printf("Battery voltage: %.2f V\n", mappedVoltage);
+    return mappedVoltage;
+}
 // ── Stream helper ───────────────────────────────────────────
 
 static bool readExact(WiFiClient *s, uint8_t *buf, int len) {

@@ -127,17 +127,26 @@ static void enterPortalMode() {
     ctx.ignoreConfigButtonUntilRelease = (digitalRead(PIN_CFG_BTN) == LOW);
 }
 
+void setupADC() {
+    analogReadResolution(12);                    // 12位分辨率
+    analogSetAttenuation(ADC_11db);              // 关键！最高衰减，约可测 0~2.5V
+}
+
 // ═════════════════════════════════════════════════════════════
 // setup()
 // ═════════════════════════════════════════════════════════════
 
 void setup() {
     Serial.begin(115200);
+#if defined(ARDUINO_USB_CDC_ON_BOOT) && ARDUINO_USB_CDC_ON_BOOT
+    Serial.setTxTimeoutMs(0); 
+#endif
     delay(3000);
     Serial.println("\n=== InkSight ===");
 
     gpioInit();
     ledInit();
+    setupADC();
 
     bool forcePortal = false;
     if (digitalRead(PIN_CFG_BTN) == LOW) {

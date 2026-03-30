@@ -5,6 +5,7 @@
 
 #if defined(BOARD_PROFILE_ESP32_C3)
 #define PIN_EPD_MOSI   6
+#define PIN_EPD_MISO   5
 #define PIN_EPD_SCK    4
 #define PIN_EPD_CS     7
 #define PIN_EPD_DC     1
@@ -13,8 +14,20 @@
 #define PIN_BAT_ADC    0
 #define PIN_CFG_BTN    9
 #define PIN_LED        3
+#elif defined(BOARD_PROFILE_LUATOS_C3)
+#define PIN_EPD_MOSI   6
+#define PIN_EPD_MISO   5
+#define PIN_EPD_SCK    4
+#define PIN_EPD_CS     7
+#define PIN_EPD_DC     1
+#define PIN_EPD_RST    2
+#define PIN_EPD_BUSY   10
+#define PIN_BAT_ADC    0
+#define PIN_CFG_BTN    9
+#define PIN_LED        12
 #elif defined(BOARD_PROFILE_ESP32_WROOM32E)
 #define PIN_EPD_MOSI   14
+#define PIN_EPD_MISO   12
 #define PIN_EPD_SCK    13
 #define PIN_EPD_CS     15
 #define PIN_EPD_DC     27
